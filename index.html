@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wld Ai Trade Lite</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e17;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;background:#111a29;border-bottom:1px solid #27364b}
+h2{margin:0;color:#e6bd61;letter-spacing:1px}
+small{color:#91a1b7}
+main{padding:14px;max-width:850px;margin:auto}
+.panel{background:#121d2c;border:1px solid #26364c;border-radius:13px;padding:16px;margin-bottom:13px}
+.price{font-size:28px;color:#e6bd61;font-weight:bold;margin:12px 0}
+.status{color:#f2c969;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{background:#1b2a3e;padding:12px 5px;border-radius:9px;text-align:center}
+.cell b{display:block;margin-bottom:6px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{background:#1b2a3e;color:white;border:1px solid #344761;border-radius:9px;padding:14px 5px;font-weight:bold}
+button:active{background:#9b762d}
+button.active{border-color:#e6bd61;color:#e6bd61}
+footer{text-align:center;color:#718198;font-size:11px;padding:18px}
+</style>
+</head>
+<body>
+<header>
+<h2>WLD AI TRADE LITE</h2>
+<small>AI MULTI-TIMEFRAME TRADING SYSTEM</small>
+</header>
+<main>
+<section class="panel">
+<small>INSTRUMEN AKTIF</small>
+<h3>XAUUSD · GOLD</h3>
+<div class="price" id="price">Menunggu data MT5</div>
+<div class="status" id="status">● BELUM TERHUBUNG KE MARKET</div>
+</section>
+<section class="panel">
+<h3>ANALISIS MULTI-TIMEFRAME</h3>
+<div class="grid" id="frames">
+<div class="cell"><b>H4</b><small>Pending</small></div>
+<div class="cell"><b>H1</b><small>Pending</small></div>
+<div class="cell"><b>M30</b><small>Pending</small></div>
+<div class="cell"><b>M15</b><small>Pending</small></div>
+<div class="cell"><b>M5</b><small>Pending</small></div>
+<div class="cell"><b>M1</b><small>Pending</small></div>
+</div>
+</section>
+<section class="panel">
+<h3>SINYAL TRADING</h3>
+<div class="price" id="signal">WAIT</div>
+<div class="grid">
+<div class="cell"><small>ENTRY</small><b id="entry">—</b></div>
+<div class="cell"><small>STOP LOSS</small><b id="sl">—</b></div>
+<div class="cell"><small>TARGET</small><b id="tp">—</b></div>
+</div>
+<p class="status" id="detail">Belum ada sinyal terverifikasi.</p>
+</section>
+<section class="panel">
+<h3>MENU UTAMA</h3>
+<nav>
+<button onclick="menu('Sinyal',this)">SINYAL</button>
+<button onclick="menu('Tim Analis',this)">TIM ANALIS</button>
+<button onclick="menu('Manual',this)">MANUAL</button>
+<button onclick="menu('Forex',this)">FOREX</button>
+<button onclick="menu('Konten',this)">KONTEN</button>
+<button onclick="menu('Chat',this)">CHAT</button>
+</nav>
+<p id="message" class="status">Pilih menu untuk memulai.</p>
+</section>
+</main>
+<footer>Wld Ai Trade Lite · Versi 1.0 · Dashboard</footer>
+<script>
+function menu(name,button){
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+button.classList.add('active');
+document.getElementById('message').textContent='Menu '+name+' dipilih. Fitur akan diaktifkan pada tahap integrasi.';
+}
+</script>
+</body>
+</html>
