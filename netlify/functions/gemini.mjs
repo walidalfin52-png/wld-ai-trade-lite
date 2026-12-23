@@ -1,12 +1,14 @@
 
 export default async (request) => {
+  const headers = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store"
+  };
+
   if (request.method !== "POST") {
     return new Response(
       JSON.stringify({ error: "Gunakan metode POST" }),
-      {
-        status: 405,
-        headers: { "Content-Type": "application/json" }
-      }
+      { status: 405, headers }
     );
   }
 
@@ -14,11 +16,10 @@ export default async (request) => {
 
   if (!apiKey) {
     return new Response(
-      JSON.stringify({ error: "API key Gemini belum tersedia" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
+      JSON.stringify({
+        error: "GEMINI_API_KEY belum tersedia di Netlify."
+      }),
+      { status: 500, headers }
     );
   }
 
@@ -28,16 +29,13 @@ export default async (request) => {
 
     if (!question) {
       return new Response(
-        JSON.stringify({ error: "Pesan tidak boleh kosong" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" }
-        }
+        JSON.stringify({ error: "Pesan tidak boleh kosong." }),
+        { status: 400, headers }
       );
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -45,19 +43,26 @@ export default async (request) => {
           "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text:
-                    "Kamu adalah asisten analisis trading Wld Ai Trade Lite. " +
-                    "Jangan mengarang harga pasar atau mengklaim data live. " +
-                    "Jelaskan risiko dan gunakan bahasa Indonesia. " +
-                    question
-                }
-              ]
-            }
-          ]
+          systemInstruction: {
+            parts: [{
+              text:
+                "Kamu adalah asisten AI Wld Ai Trade Lite. " +
+                "Gunakan bahasa Indonesia yang jelas dan profesional. " +
+                "Bantu pengguna memahami Forex, XAUUSD, strategi trading, " +
+                "analisis teknikal, dan manajemen risiko. " +
+                "Jangan pernah mengarang harga pasar atau mengaku memiliki " +
+                "data live jika belum tersedia. " +
+                "Jangan menjanjikan keuntungan. Jelaskan risiko setiap skenario."
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: question }]
+          }],
+          generationConfig: {
+            temperature: 0.5,
+            maxOutputTokens: 1500
+          }
         })
       }
     );
@@ -67,38 +72,37 @@ export default async (request) => {
     if (!response.ok) {
       return new Response(
         JSON.stringify({
-          error: data.error?.message || "Gemini gagal merespons"
+          error: data.error?.message || "Gemini gagal memberikan jawaban."
         }),
-        {
-          status: response.status,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: response.status, headers }
       );
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "Belum ada jawaban dari Gemini.";
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      return new Response(
+        JSON.stringify({
+          error: "Gemini belum menghasilkan jawaban. Silakan coba lagi."
+        }),
+        { status: 502, headers }
+      );
+    }
 
     return new Response(
       JSON.stringify({ answer }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store"
-        }
-      }
+      { status: 200, headers }
     );
 
   } catch (error) {
     return new Response(
-      JSON.stringify({ error: "Terjadi kesalahan pada server" }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
+      JSON.stringify({
+        error: "Kesalahan server: " + (error.message || "Tidak diketahui")
+      }),
+      { status: 500, headers }
     );
   }
 };
