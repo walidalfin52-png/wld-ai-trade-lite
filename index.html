@@ -180,6 +180,8 @@ footer {
 @media(max-width:500px) {
   nav {grid-template-columns:repeat(3,1fr)}
   .grid {grid-template-columns:repeat(2,1fr)}
+  header {padding:12px}
+  .brand {font-size:14px}
 }
 </style>
 </head>
@@ -228,14 +230,31 @@ footer {
   </div>
 
   <div class="card">
-    <h3>TRADING SIGNAL</h3>
-    <div class="wait">WAIT / NO TRADE</div>
-    <div class="row"><span>Entry</span><b>Belum tersedia</b></div>
-    <div class="row"><span>Stop Loss</span><b>Belum tersedia</b></div>
-    <div class="row"><span>Take Profit</span><b>Belum tersedia</b></div>
+    <h3>TRADING SIGNAL · GEMINI AI</h3>
+
+    <div class="wait" id="ai-decision">
+      WAIT / BELUM DIANALISIS
+    </div>
+
+    <div class="row">
+      <span>Keyakinan model</span>
+      <b id="ai-confidence">—</b>
+    </div>
+
+    <p class="note" id="ai-reason">
+      Tekan tombol untuk menganalisis data MT5 terbaru.
+    </p>
+
+    <button class="action" id="ai-signal-button"
+      onclick="runAISignal()">
+      ANALISIS MARKET SEKARANG
+    </button>
+
     <p class="note">
-      Data harga berasal dari Exness MT5. Sinyal transaksi belum
-      diaktifkan dan tidak akan dibuat berdasarkan harga yang dikarang.
+      Analisis menggunakan snapshot MT5 dan Gemini.
+      Entry, Stop Loss, dan Take Profit tidak ditampilkan
+      tanpa perhitungan yang tervalidasi.
+      Tidak ada transaksi otomatis.
     </p>
   </div>
 
@@ -257,7 +276,7 @@ footer {
     <h3>MARKET ANALYST</h3>
     <p class="note">
       Menganalisis tren, struktur harga, support, dan resistance
-      berdasarkan data yang tersedia.
+      berdasarkan data MT5 terbaru.
     </p>
   </div>
 
@@ -272,11 +291,14 @@ footer {
   <div class="card">
     <h3>TRADING STRATEGIST</h3>
     <p class="note">
-      Menyusun skenario BUY, SELL, atau WAIT tanpa mengarang data pasar.
+      Menyusun skenario BUY, SELL, atau WAIT berdasarkan
+      data pasar yang tersedia.
     </p>
   </div>
 
-  <button class="action" onclick="askTeam()">TANYA TIM ANALIS</button>
+  <button class="action" onclick="askTeam()">
+    ANALISIS DENGAN TIM AI
+  </button>
 </section>
 
 <!-- MANUAL -->
@@ -285,19 +307,24 @@ footer {
 
   <div class="card">
     <h3>ANALISIS MANUAL</h3>
-    <p class="muted">Masukkan data dari MT5 untuk dianalisis Gemini.</p>
+    <p class="muted">
+      Masukkan data dari MT5 untuk dianalisis Gemini.
+    </p>
 
-    <input id="manual-symbol" value="XAUUSDm" placeholder="Instrumen">
+    <input id="manual-symbol" value="XAUUSDm"
+      placeholder="Instrumen">
     <br><br>
 
-    <input id="manual-price" placeholder="Harga saat ini dari MT5">
+    <input id="manual-price"
+      placeholder="Harga saat ini dari MT5">
     <br><br>
 
     <textarea id="manual-note"
       placeholder="Catatan tren, support, resistance, timeframe..."></textarea>
     <br><br>
 
-    <button class="action" onclick="sendManual()">
+    <button class="action" id="manual-button"
+      onclick="sendManual()">
       ANALISIS DENGAN GEMINI
     </button>
   </div>
@@ -315,13 +342,24 @@ footer {
       <b id="forex-price">Mengambil data MT5...</b>
     </div>
 
-    <div class="row"><span>EURUSD</span><b>Belum terhubung</b></div>
-    <div class="row"><span>GBPUSD</span><b>Belum terhubung</b></div>
-    <div class="row"><span>USDJPY</span><b>Belum terhubung</b></div>
+    <div class="row">
+      <span>EURUSD</span>
+      <b>Belum terhubung</b>
+    </div>
+
+    <div class="row">
+      <span>GBPUSD</span>
+      <b>Belum terhubung</b>
+    </div>
+
+    <div class="row">
+      <span>USDJPY</span>
+      <b>Belum terhubung</b>
+    </div>
 
     <p class="note">
       Data live berasal dari Exness MT5 melalui bridge.
-      Harga aset lain tidak digunakan sebagai pengganti XAUUSD.
+      Instrumen lain belum terhubung.
     </p>
   </div>
 </section>
@@ -338,9 +376,13 @@ footer {
 
     <br><br>
 
-    <button class="action" onclick="makeContent()">BUAT KONTEN</button>
+    <button class="action" id="content-button"
+      onclick="makeContent()">
+      BUAT KONTEN
+    </button>
 
-    <div id="content-result" class="note" style="margin-top:15px"></div>
+    <div id="content-result" class="note"
+      style="margin-top:15px"></div>
   </div>
 </section>
 
@@ -354,7 +396,8 @@ footer {
     <div id="chat-output" class="chatbox">
       <div class="msg ai">
         Halo! Saya asisten Wld Ai Trade Lite.
-        Silakan tanyakan XAUUSD, strategi trading, atau manajemen risiko.
+        Silakan tanyakan XAUUSD, strategi trading,
+        atau manajemen risiko.
       </div>
     </div>
 
@@ -417,10 +460,10 @@ const output = document.getElementById("chat-output");
 const input = document.getElementById("chat-message");
 const send = document.getElementById("chat-send");
 
-function addMessage(text, type) {
+function addMessage(message, type) {
   const div = document.createElement("div");
   div.className = "msg " + type;
-  div.textContent = text;
+  div.textContent = message;
   output.appendChild(div);
   output.scrollTop = output.scrollHeight;
 }
@@ -434,20 +477,25 @@ async function askGemini(message) {
   send.textContent = "MEMPROSES...";
 
   try {
-    const response = await fetch("/.netlify/functions/gemini", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: message
-      })
-    });
+    const response = await fetch(
+      "/.netlify/functions/gemini",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: message
+        })
+      }
+    );
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Permintaan gagal");
+      throw new Error(
+        data.error || data.message || "Permintaan gagal"
+      );
     }
 
     addMessage(
@@ -484,46 +532,140 @@ input.addEventListener("keydown", event => {
 });
 
 // ===============================
+// GEMINI AI TRADING SIGNAL
+// ===============================
+
+async function runAISignal() {
+  const button = document.getElementById("ai-signal-button");
+  const decision = document.getElementById("ai-decision");
+  const confidence = document.getElementById("ai-confidence");
+  const reason = document.getElementById("ai-reason");
+
+  button.disabled = true;
+  button.textContent = "GEMINI MENGANALISIS...";
+
+  decision.textContent = "WAIT / MEMPROSES";
+  confidence.textContent = "—";
+  reason.textContent =
+    "Mengambil snapshot MT5 terbaru dan meminta analisis Gemini.";
+
+  try {
+    const response = await fetch(
+      "/.netlify/functions/signal",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok || !data.signal) {
+      throw new Error(
+        data.signal?.reason ||
+        data.message ||
+        data.error ||
+        "Analisis sinyal gagal."
+      );
+    }
+
+    const signal = data.signal;
+    const allowed = ["BUY", "SELL", "WAIT"];
+
+    const result = allowed.includes(signal.decision)
+      ? signal.decision
+      : "WAIT";
+
+    decision.textContent =
+      result === "WAIT"
+        ? "WAIT / NO TRADE"
+        : result + " / ANALISIS AI";
+
+    decision.style.color =
+      result === "BUY" ? "var(--green)" :
+      result === "SELL" ? "var(--red)" :
+      "var(--gold)";
+
+    const confidenceValue = Number(signal.confidence);
+
+    confidence.textContent =
+      Number.isFinite(confidenceValue)
+        ? Math.round(Math.max(0, Math.min(100, confidenceValue))) + "%"
+        : "—";
+
+    reason.textContent =
+      signal.reason || "Tidak ada alasan yang diberikan.";
+
+    const frames = ["H4", "H1", "M30", "M15", "M5", "M1"];
+    const cards = document.querySelectorAll("#sinyal .tf");
+
+    frames.forEach((tf, i) => {
+      const label =
+        cards[i] && cards[i].querySelector("span");
+
+      if (label) {
+        label.textContent =
+          (signal.timeframes && signal.timeframes[tf]) ||
+          "UNKNOWN";
+      }
+    });
+
+  } catch (error) {
+    decision.textContent = "WAIT / ANALISIS GAGAL";
+    decision.style.color = "var(--gold)";
+    confidence.textContent = "—";
+    reason.textContent =
+      error.message + " Pastikan data MT5 masih segar.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "ANALISIS MARKET SEKARANG";
+  }
+}
+
+// ===============================
 // TIM ANALIS
 // ===============================
 
 function askTeam() {
-  openPage("chat");
-
-  const question =
-    "Bertindaklah sebagai tim analis trading yang terdiri dari " +
-    "Market Analyst, Risk Manager, dan Trading Strategist. " +
-    "Jelaskan analisis XAUUSD berdasarkan data yang tersedia. " +
-    "Jangan mengarang harga pasar. Jika data tidak cukup, " +
-    "berikan keputusan WAIT.";
-
-  askGemini(question);
+  openPage("sinyal");
+  runAISignal();
 }
 
 // ===============================
 // MANUAL TRADING
 // ===============================
 
-function sendManual() {
+async function sendManual() {
   const symbol =
-    document.getElementById("manual-symbol").value;
+    document.getElementById("manual-symbol").value.trim();
 
   const price =
-    document.getElementById("manual-price").value;
+    document.getElementById("manual-price").value.trim();
 
   const note =
-    document.getElementById("manual-note").value;
+    document.getElementById("manual-note").value.trim();
+
+  if (!symbol) {
+    alert("Masukkan instrumen terlebih dahulu.");
+    return;
+  }
 
   const question =
+    "Bertindaklah sebagai analis trading profesional. " +
     "Analisis instrumen " + symbol +
     ". Harga yang saya masukkan: " +
     (price || "tidak tersedia") +
     ". Catatan: " +
     (note || "tidak ada") +
-    ". Jelaskan skenario dan risiko. Jangan mengarang data live.";
+    ". Jelaskan tren, skenario BUY, SELL, atau WAIT, " +
+    "serta risiko. Bedakan data yang diberikan pengguna " +
+    "dari data live. Jangan mengarang harga pasar.";
 
   openPage("chat");
-  askGemini(question);
+  await askGemini(question);
 }
 
 // ===============================
@@ -537,32 +679,46 @@ async function makeContent() {
   const result =
     document.getElementById("content-result");
 
+  const button =
+    document.getElementById("content-button");
+
   if (!topic) {
     result.textContent =
       "Masukkan topik konten terlebih dahulu.";
     return;
   }
 
+  button.disabled = true;
+  button.textContent = "SEDANG MEMBUAT...";
+
   result.textContent = "Gemini sedang membuat konten...";
 
   try {
-    const response = await fetch("/.netlify/functions/gemini", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message:
-          "Buat konten trading berbahasa Indonesia berdasarkan " +
-          "topik berikut: " + topic +
-          ". Jangan mengarang harga live."
-      })
-    });
+    const response = await fetch(
+      "/.netlify/functions/gemini",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message:
+            "Buat konten edukasi trading berbahasa Indonesia " +
+            "berdasarkan topik berikut: " + topic +
+            ". Gunakan bahasa yang jelas, judul menarik, " +
+            "poin-poin edukasi, caption media sosial, dan " +
+            "hashtag relevan. Jangan mengarang harga live " +
+            "atau menjanjikan keuntungan."
+        })
+      }
+    );
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Permintaan gagal");
+      throw new Error(
+        data.error || data.message || "Permintaan gagal"
+      );
     }
 
     result.textContent =
@@ -570,6 +726,9 @@ async function makeContent() {
 
   } catch (error) {
     result.textContent = "Gagal: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "BUAT KONTEN";
   }
 }
 
@@ -623,7 +782,6 @@ async function updateMarketMT5() {
       throw new Error("Format data MT5 tidak valid");
     }
 
-    // Tampilkan harga MT5
     price.textContent = bid.toFixed(2);
 
     details.textContent =
@@ -639,7 +797,6 @@ async function updateMarketMT5() {
       forexPrice.textContent = bid.toFixed(2);
     }
 
-    // Periksa umur data
     const age = (Date.now() - updated) / 1000;
 
     if (age >= 0 && age <= 30) {
@@ -650,7 +807,6 @@ async function updateMarketMT5() {
       status.style.color = "var(--red)";
     }
 
-    // Analisis arah candle
     const frames = [
       "H4", "H1", "M30", "M15", "M5", "M1"
     ];
@@ -659,8 +815,7 @@ async function updateMarketMT5() {
       document.querySelectorAll("#sinyal .tf");
 
     frames.forEach((tf, i) => {
-      const candles =
-        d.candles && d.candles[tf];
+      const candles = d.candles && d.candles[tf];
 
       const label =
         cards[i] && cards[i].querySelector("span");
@@ -687,7 +842,6 @@ async function updateMarketMT5() {
         } else {
           label.textContent = "DATA ADA";
         }
-
       } else {
         label.textContent = "WAIT";
       }
@@ -705,10 +859,11 @@ async function updateMarketMT5() {
   }
 }
 
-// Jalankan pertama kali
-updateMarketMT5();
+// ===============================
+// JALANKAN MARKET POLLING
+// ===============================
 
-// Perbarui setiap 5 detik
+updateMarketMT5();
 setInterval(updateMarketMT5, 5000);
 
 </script>
